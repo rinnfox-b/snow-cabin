@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="为两位主角和小伙伴打扮，点亮圣诞树，收藏属于你的雪夜小屋。">
+  <meta property="og:title" content="雪夜小屋 · Snow Cabin">
+  <meta property="og:description" content="这个冬天，愿你有一个暖烘烘的家。">
+  <meta name="robots" content="noindex, nofollow">
+  <title>雪夜小屋 · Snow Cabin</title>
+  <style id="base">
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 25% 15%, #26344b, #111529 65%);
+      color: #fff2d5;
+      font:
+        15px/1.6 system-ui,
+        sans-serif;
+      min-height: 100vh;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    a {
+      cursor: pointer;
+      color: #ffda99;
+    }
+    button {
+      border: 1px solid #64504a;
+      border-radius: 9px;
+      background: #251e2c;
+      padding: 7px 12px;
+    }
+    button:hover,
+    a:hover {
+      filter: brightness(1.2);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    canvas {
+      image-rendering: pixelated;
+      display: block;
+    }
+    #view {
+      width: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .room {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #12142c;
+    }
+    output {
+      position: absolute;
+      background: #211731df;
+      font-size: 13px;
+    }
+    .room #controls {
+      top: 6px;
+      right: 6px;
+      padding: 4px 9px;
+    }
+    output {
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 95%;
+      width: max-content;
+      text-align: center;
+      padding: 4px 10px;
+      border-radius: 9px;
+      pointer-events: none;
+    }
+  </style>
+  <style>
+    main {
+      max-width: 1350px;
+      padding: 30px 4%;
+      margin: auto;
+    }
+    header,
+    nav,
+    .row,
+    .line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font: 600 32px serif;
+      letter-spacing: 4px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    small,
+    .muted {
+      color: #b4c0d2;
+      font-size: 13px;
+    }
+    small {
+      letter-spacing: 2px;
+      color: #f4b873;
+    }
+    a {
+      text-decoration: none;
+    }
+    main > section {
+      display: grid;
+      grid-template-columns: 1.62fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    aside {
+      position: sticky;
+      top: 22px;
+      min-width: 0;
+    }
+    nav {
+      margin: 14px 0;
+    }
+    article {
+      margin: 10px 0;
+      background: #1e2438;
+      border: 1px solid #3e4458;
+      border-radius: 14px;
+      padding: 13px;
+    }
+    article .row {position:sticky;top:0;z-index:1;background:#1e2438;padding:5px 0;border-radius:8px}
+    .options.tabs:not([hidden]) {display:grid;grid-template-columns:repeat(4,1fr);padding:5px;background:#111628;border-radius:10px}
+    .tabs span {display:none}
+    .options.tabs button {border-color:transparent;background:transparent}
+    .options.sizes button {flex:1;padding:7px 2px}
+    .options.sizes.magic:not([hidden]) {display:grid;grid-template-columns:32px repeat(10,1fr);gap:2px}
+    .options.swatches.tones:not([hidden]) {grid-template-columns:32px repeat(6,1fr)}
+    .tones button::before {transform:scale(1.15)}
+    @container(max-width:330px){
+      .options.sizes.magic:not([hidden]) {grid-template-columns:32px repeat(5,1fr)}
+      .magic span {grid-row:span 2}
+    }
+    article:focus-within {
+      border-color: #f2ba7c;
+    }
+    .nickname {display:flex;align-items:center;gap:12px;margin:10px 0;color:#ffdb9a}
+    .nickname input {flex:1;min-width:0;color:#fff2d5}
+    .nickname input {
+      width: 100%;
+      background: #101629;
+      border: 1px solid #505269;
+      border-radius: 8px;
+      padding: 11px;
+      margin: 9px 0;
+      font-size: 16px;
+    }
+    #editor {min-width:0}
+    article .nickname {display:block;flex:1;min-width:0;margin:0}
+    article .nickname input {margin:4px 0 0;padding:7px}
+    .thumb {display:grid;place-items:center;background:#111628;border-radius:10px;width:72px;height:72px}
+    article button {padding:6px 8px;font-size:13px}
+    .options:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:12px}
+    .options span {font-size:13px;color:#bbc6da;width:32px}
+    .types:not([hidden]) {display:grid;grid-template-columns:repeat(4,1fr)}
+    article h3 {margin:12px 0 0;font-size:13px;color:#ffda99;display:flex;align-items:center;gap:8px}
+    article h3::after {content:"";flex:1;height:1px;background:#414860}
+    article h3:nth-of-type(2) {color:#d4baff}
+    article h3:nth-of-type(2)::before {content:"✦"}
+    article h3 + .types:not([hidden]) {margin-top:6px}
+    .pet .types canvas {width:min(100%,56px)}
+    .types button {padding:4px 0;background:#151b2d;border-color:#39425a;color:#e5decd}
+    @container (max-width:305px){.types button {font-size:12px}}
+    .types canvas {width:min(100%,42px);margin:0 auto 2px}
+    .options button[aria-pressed=true] {background:#483139;border-color:#ffca83;color:#ffdb99}
+    article {container-type:inline-size}
+    .swatches:not([hidden]) {display:grid;grid-template-columns:32px repeat(12,1fr);gap:1px}
+    @container (max-width:365px) {
+      .swatches:not([hidden]) {grid-template-columns:32px repeat(6,1fr);gap:4px}
+      .swatches span {grid-row:span 2}
+    }
+    .swatches button {display:grid;place-items:center;padding:4px 0;border-color:transparent;background:none}
+    .swatches button::before {content:"";display:block;width:19px;height:19px;background:var(--tone);border-radius:50%}
+    @media(max-width:450px),(min-width:821px) and (max-width:1080px){
+      .row {gap:5px;flex-wrap:wrap}
+      article .nickname {min-width:84px}
+      article button {padding:6px}
+      .options:not([hidden]) {gap:3px}
+    }
+    .primary {
+      color: #26182a;
+      background: #ffd294;
+      font-weight: 700;
+      border: none;
+    }
+    #make {
+      width: 100%;
+      padding: 12px;
+      margin-top: 16px;
+    }
+    #feedback,
+    .error {
+      color: #ffbc94;
+      font-size: 13px;
+    }
+    #pets:not(:empty) {
+      margin-bottom: 12px;
+    }
+    #add {
+      padding: 6px 10px;
+    }
+    @media (max-width: 820px) {
+      main {
+        padding: 18px 4%;
+      }
+      header {
+        margin-bottom: 14px;
+      }
+      main > section {
+        display: block;
+      }
+      aside {
+        position: static;
+        margin-bottom: 24px;
+      }
+      h1 {
+        font-size: 25px;
+      }
+      header small {
+        display: none;
+      }
+      nav {
+        margin: 10px 0;
+      }
+      .room {
+        border-radius: 8px;
+      }
+    }
+
+    #exports {
+      background: #171c30;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid #414660;
+    }
+    #exports {min-width:0;padding:clamp(12px,3vw,20px)}
+    .winter-note {margin:10px 0 0;text-align:center;font:13px/1.8 Georgia,serif;color:#adb2c3;text-wrap:balance}
+    .winter-note em {display:inline-block;margin-inline:6px;color:#cfb698;white-space:nowrap}
+    #exports h2 {letter-spacing:1px}
+    #exports button,#ratio {min-height:44px}
+    .wallpaper {margin:14px 0;display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;align-items:center}
+    #lockPreview {border-radius:11px;width:100%;border:2px solid #977b63;box-shadow:0 4px 14px #080b1866}
+    .wallpaper p {font-size:13px;color:#c1cada;margin:2px 0 10px}
+    #phone {width:100%;box-shadow:inset 0 -3px #d2975b}
+    #exports small {display:block;letter-spacing:0;font-size:12px;color:#bfcbe1;white-space:nowrap}
+    .formats,.recording,.extras {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #exports button:not(.primary) {padding:7px 4px;background:#252d43;border-color:#48546e;font-size:14px}
+    .recording,.extras {margin-top:14px;border-top:1px solid #39425a;padding-top:14px}
+    .landscapes {border-top:1px solid #39425a;padding-top:10px}
+    .formats {margin-top:8px;grid-template-columns:1fr}
+    .formats canvas {width:100%;height:auto;border-radius:5px;grid-row:span 2}
+    #exports .formats button {display:grid;grid-template-columns:42% 1fr;align-items:end;font-size:14px;padding:8px}
+    .formats small {align-self:start}
+    .recording {align-items:center}
+    .recording label {font-weight:600}
+    .recording button {font-size:14px;padding:6px 2px}
+    @media(max-width:365px){#exports .formats small {font-size:10px}}
+    #exports .recording #gif {background:#40314e;color:#ffe0ad;border-color:#896686}
+    #mediaResult {background:#101629;border-radius:12px;padding:12px;scroll-margin-top:10px;margin-top:10px}
+    #mediaResult p {margin:8px 0;font-size:14px}
+    #mediaResult img,#mediaResult video {max-width:100%;max-height:54vh;margin:auto;image-rendering:pixelated}
+    #mediaResult img {user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+    #mediaResult :is(img,video):not([hidden]) {display:block}
+    #mediaResult a:not([hidden]) {display:inline-block;padding:12px}
+    #mediaResult #closeMedia {padding:5px 10px}
+    #browserHelp {color:#c8cfe5;font-size:13px;margin-top:10px}
+    #browserURL {font-size:16px;min-width:0;flex:1;background:#121629;padding:6px;border:1px solid #48546e;border-radius:6px}
+    #browserHelp .line {margin-top:6px}
+    #mediaResult .saveActions {text-align:center}
+    #ratio {width:100%;min-width:0;background:#101529;padding:5px;border:1px solid #525972;border-radius:8px}
+    .recording button {background:#ffe0ac;color:#412b24}
+    #cancel {width:100%;margin-top:8px}
+    #progress:not(:empty) {margin-top:9px}
+    .extras {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+    #exports .extras button:not(.primary) {background:none;border:none;padding:0;font-size:13px}
+    .pinch-tip {text-align:center;color:#c6ccde;font-size:12px;margin-top:4px;line-height:1.4}
+    #tips:not([hidden]) {display:flex;align-items:center;gap:10px;color:#ffe0ad;background:#302839;border:1px solid #584254;border-radius:10px;padding:8px 12px;font-size:14px}
+    #tips button {margin-left:auto;background:transparent;padding:4px;border:0;color:#ffca81;font-size:13px;white-space:nowrap}
+    .room.wide ~ .muted {display:none}
+    .room.wide + nav {font-size:13px;margin:9px 0}
+    .room.wide + nav button {min-height:40px}
+    .spark {position:absolute;pointer-events:none;opacity:0;border:2px solid #ffe6a3;border-radius:50%;width:18px;height:18px;transform:translate(-50%,-50%);box-shadow:0 0 7px #ffae46}
+    .wide .spark {animation:invite 1.6s ease-out 2 1.8s}
+    @keyframes invite {from{opacity:1;transform:translate(-50%,-50%) scale(.6)}to{opacity:0;transform:translate(-50%,-50%) scale(2)}}
+    @media(prefers-reduced-motion:reduce){.wide .spark {animation:none}}
+    @media(max-width:820px){
+      main:has(.wide) {padding:10px 3.5% max(18px,env(safe-area-inset-bottom))}
+      main:has(.wide) header {display:none}
+      main:has(.wide) aside {margin-bottom:10px}
+    #tips:not([hidden]) {font-size:13px;padding:5px 9px;gap:4px}
+      .wallpaper {grid-template-columns:60px minmax(0,1fr);margin:8px 0;gap:12px}
+      .recording,.extras {margin-top:10px;padding-top:10px}
+      .winter-note {margin:10px 0 0;text-align:center;font:13px/1.8 Georgia,serif;color:#adb2c3;text-wrap:balance}
+    .winter-note em {display:inline-block;margin-inline:6px;color:#cfb698;white-space:nowrap}
+    #exports h2 {font-size:17px}
+      #exports {padding:12px}
+    }
+    @media(max-width:370px){
+      .recording button,#ratio,.room.wide + nav {font-size:12px}
+      #exports .extras button:not(.primary) {font-size:12px}
+      .wallpaper p {font-size:12px}
+    }
+    /* Crop the same 480 × 350 canvas to the interior at (107,131). */
+    .room {aspect-ratio:266/161;transition:aspect-ratio 1.65s ease-in-out}
+    .room #view {position:absolute;width:180.45113%;left:-40.22556%;top:-81.36646%;
+      transition:width 1.65s ease-in-out,left 1.65s ease-in-out,top 1.65s ease-in-out}
+    .room.wide {aspect-ratio:480/350}
+    .room.wide #view {width:100%;left:0;top:0}
+    @media(max-width:530px){.room.wide .cabinTools {left:auto;right:6px}}
+    .room #controls {inset:auto 2% 2%;padding:0;--slot:clamp(26px,6vw,44px)}
+    .room:not(.wide) #weather {display:none}
+    .room:not(.wide) #controls {inset:6px 6px auto auto;justify-content:end}
+    .room:not(.wide) #guide {height:30px}
+    .room #controls button {font-size:clamp(10px,2.6vw,13px)}
+    .room #guide {padding-inline:5px}
+    .room.wide output {top:16%;bottom:auto}
+    .room:not(.wide) output {bottom:3%}
+    @media(prefers-reduced-motion:reduce){.room,.room #view {transition:none}}
+    @media(max-width:420px){.room #controls {--slot:26px;--line:1px}}
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>✦　SNOW CABIN</small>
+        <h1>雪夜小屋</h1>
+      </div>
+      <button id="peek" class="primary">生成我的小屋</button>
+    </header>
+    <section>
+      <aside>
+        <div class="room">
+          <canvas
+            id="view"
+            width="480"
+            height="350"
+            aria-label="可以点亮彩灯、拆礼物的像素小屋"
+          ></canvas
+          ><output hidden></output>
+        </div>
+        <p class="pinch-tip">使用手机玩耍时可以双指放大页面游玩</p>
+        <nav>
+          <p id="status"></p>
+          <button id="edit" hidden>修改角色</button>
+        </nav>
+        <div id="tips" hidden>
+          <span>✦ 点月亮看流星，点壁炉烤棉花糖。</span>
+          <button type="button" id="moreTips">换个提示</button>
+        </div>
+        <p class="muted" style="margin-top: 12px">
+          点点窗户、壁炉和树下的礼物。搭配仅保存在当前页面，刷新会重置。
+        </p>
+      </aside>
+        <div id="exports" hidden>
+          <h2>把小屋带回家</h2>
+          <div class="wallpaper">
+            <canvas id="lockPreview" width="360" height="780" aria-label="手机锁屏壁纸预览"></canvas>
+            <div>
+              <strong>手机锁屏壁纸</strong>
+              <small>PNG · 1440 × 3120</small>
+              <p>夜空上方留给锁屏时间。</p>
+              <button class="primary" id="phone">下载手机壁纸 ↓</button>
+            </div>
+          </div>
+          <div class="landscapes">
+            <strong>平板横版壁纸</strong>
+            <div class="formats">
+              <button id="tablet"><canvas id="tabletPreview" width="480" height="360" aria-label="平板横版预览"></canvas>下载 4∶3 壁纸 ↓<small>PNG · 2880 × 2160</small></button>
+            </div>
+          </div>
+          <div class="recording">
+            <label for="ratio">动态画幅</label>
+            <select id="ratio" aria-label="视频和 GIF 画幅">
+              <option value="phone">手机竖版 · 6∶13</option>
+              <option value="tablet">平板横版 · 4∶3</option>
+            </select>
+            <button id="movie" class="primary">导出视频 · 8 秒</button>
+            <button id="gif">导出 GIF · 8 秒</button>
+          </div>
+          <button hidden id="cancel">取消录制</button>
+          <div class="muted" role="status" id="progress"></div>
+          <div id="mediaResult" hidden>
+            <div class="line"><strong id="mediaTitle"></strong><button id="closeMedia">收起</button></div>
+            <p id="saveHelp"></p>
+            <img alt="雪夜小屋导出原图" hidden>
+            <video controls playsinline webkit-playsinline loop muted hidden></video>
+            <div class="saveActions"><button id="shareMedia" hidden>系统分享</button><a id="mediaLink" download></a></div>
+          </div>
+          <div id="browserHelp" hidden>
+            <p>微信无法保存？复制下方链接到 Safari 或 Chrome 打开，再导出。链接保留搭配，不含称呼。</p>
+            <div class="line"><input readonly id="browserURL" aria-label="保留搭配的链接"><button id="copyLook">复制链接</button></div>
+          </div>
+          <div class="extras">
+            <button id="full">打开完整版</button>
+            <button id="download">下载互动网页</button>
+            <button id="png">保存此刻</button>
+          </div>
+          <footer class="winter-note">这个冬天，愿你有一个暖烘烘的家。<em>凛 · Rinn</em></footer>
+        </div>
+
+      <form id="editor" autocomplete="off">
+        <h2>谁来过圣诞？</h2>
+        <p class="muted">选个形象，搭配颜色和配饰。称呼可以留空。</p>
+        <div id="leads"></div>
+        <label class="nickname">送帽子的小宠物<input id="visitorName" maxlength="16" placeholder="选填称呼"></label>
+        <div class="line">
+          <strong id="count">宠物 · 0 / 3</strong
+          ><button type="button" id="add">＋ 添加宠物</button>
+        </div>
+        <div id="pets"></div>
+        <p id="feedback" role="alert"></p>
+        <button class="primary" id="make">生成我的小屋</button>
+      </form>
+    </section>
+  </main>
+  <script src="roles.js"></script>
+  <script src="keepsake.js"></script>
+  <script src="full.js"></script>
+  <script src="editor.js"></script>
+  <script src="exports.js"></script>
+  <script src="quick.js"></script>
+</html>
