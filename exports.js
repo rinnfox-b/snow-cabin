@@ -465,3 +465,34 @@ window.addEventListener("load",()=>{
   $("ratio").value=match[2];
   $("editor").requestSubmit();
 });
+
+// The public page already supports #look links. Keep nicknames and local URLs private.
+$("editor").addEventListener("submit",()=>{$("shareHelp").hidden=true});
+$("shareURL").onclick=event=>event.target.select();
+$("shareCabin").onclick=async()=>{
+  if(!ready)return;
+  const url="https://rinnfox-b.github.io/snow-cabin/"+new URL(browserVersion()).hash;
+  const input=$("shareURL"),message=$("shareMessage");
+  input.value=url;
+  $("shareHelp").hidden=false;
+  message.textContent="分享当前角色和宠物搭配，不含称呼。";
+  if(navigator.share){
+    try{
+      await navigator.share({title:"雪夜小屋",text:"这个冬天，愿你有一个暖烘烘的家。",url});
+      return;
+    }catch(error){
+      if(error.name==="AbortError")return;
+    }
+  }
+  try{
+    if(navigator.clipboard)await navigator.clipboard.writeText(url);
+    else{
+      input.focus();input.select();input.setSelectionRange(0,url.length);
+      if(!document.execCommand("copy"))throw Error();
+    }
+    message.textContent="小屋链接已复制，粘贴到微信发给好友吧。只分享搭配，不含称呼。";
+  }catch{
+    input.select();
+    message.textContent="长按复制下方链接，粘贴到微信发给好友。只分享搭配，不含称呼。";
+  }
+};

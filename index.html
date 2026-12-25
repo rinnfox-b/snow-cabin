@@ -283,6 +283,9 @@
     .recording button {font-size:14px;padding:6px 2px}
     @media(max-width:365px){#exports .formats small {font-size:10px}}
     #exports .recording #gif {background:#40314e;color:#ffe0ad;border-color:#896686}
+    #exports #shareCabin {background:#25443f;border-color:#567e70;color:#e4f6dc;padding:6px 12px;min-height:40px}
+    #shareHelp {margin:8px 0;font-size:13px;color:#efe3bf}
+    #shareURL {width:100%;padding:8px;border-radius:6px;background:#101529;border:1px solid #525972;font-size:16px;margin-top:6px}
     #mediaResult {background:#101629;border-radius:12px;padding:12px;scroll-margin-top:10px;margin-top:10px}
     #mediaResult p {margin:8px 0;font-size:14px}
     #mediaResult img,#mediaResult video {max-width:100%;max-height:54vh;margin:auto;image-rendering:pixelated}
@@ -378,7 +381,8 @@
         </p>
       </aside>
         <div id="exports" hidden>
-          <h2>把小屋带回家</h2>
+          <div class="line"><h2>把小屋带回家</h2><button id="shareCabin">分享给好友 ↗</button></div>
+          <div id="shareHelp" hidden><p role="status" id="shareMessage"></p><input readonly id="shareURL" aria-label="小屋分享链接"></div>
           <div class="wallpaper">
             <canvas id="lockPreview" width="360" height="780" aria-label="手机锁屏壁纸预览"></canvas>
             <div>
