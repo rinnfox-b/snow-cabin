@@ -466,33 +466,63 @@ window.addEventListener("load",()=>{
   $("editor").requestSubmit();
 });
 
-// The public page already supports #look links. Keep nicknames and local URLs private.
-$("editor").addEventListener("submit",()=>{$("shareHelp").hidden=true});
+// Share only preset indices. The image and QR are created entirely on this device.
+function sharedLook(){
+  return "https://rinnfox-b.github.io/snow-cabin/"+new URL(browserVersion()).hash;
+}
+$("editor").addEventListener("submit",()=>{
+  $("shareHelp").hidden=$("poster").hidden=true;
+  $("postcard").removeAttribute("src");
+});
 $("shareURL").onclick=event=>event.target.select();
 $("shareCabin").onclick=async()=>{
   if(!ready)return;
-  const url="https://rinnfox-b.github.io/snow-cabin/"+new URL(browserVersion()).hash;
-  const input=$("shareURL"),message=$("shareMessage");
+  const url=sharedLook(),input=$("shareURL"),message=$("shareMessage");
   input.value=url;
   $("shareHelp").hidden=false;
-  message.textContent="分享当前角色和宠物搭配，不含称呼。";
-  if(navigator.share){
-    try{
-      await navigator.share({title:"雪夜小屋",text:"这个冬天，愿你有一个暖烘烘的家。",url});
-      return;
-    }catch(error){
-      if(error.name==="AbortError")return;
-    }
-  }
+  message.textContent="分享角色和宠物搭配，不含称呼。";
+  let copied=false;
   try{
-    if(navigator.clipboard)await navigator.clipboard.writeText(url);
-    else{
-      input.focus();input.select();input.setSelectionRange(0,url.length);
-      if(!document.execCommand("copy"))throw Error();
+    if(navigator.clipboard){
+      await navigator.clipboard.writeText(url);
+      copied=true;
     }
-    message.textContent="小屋链接已复制，粘贴到微信发给好友吧。只分享搭配，不含称呼。";
-  }catch{
-    input.select();
-    message.textContent="长按复制下方链接，粘贴到微信发给好友。只分享搭配，不含称呼。";
+  }catch{}
+  if(!copied){
+    input.focus();input.select();input.setSelectionRange(0,url.length);
+    try{copied=document.execCommand("copy")}catch{}
   }
+  message.textContent=copied?"链接已复制，粘贴到微信发给好友吧。":"长按下方链接复制，再粘贴到微信。";
+};
+$("makePoster").onclick=()=>{
+  if(!ready)return;
+  const panel=$("poster");
+  if(!panel.hidden){panel.hidden=true;return}
+  panel.hidden=false;
+  const img=$("postcard");
+  if(typeof qrcode!=="function"){
+    $("posterTip").textContent="二维码加载失败，请先复制链接。";
+    return;
+  }
+  const qr=qrcode(0,"M");
+  qr.addData(sharedLook());qr.make();
+  const shot=composition({...layouts.tablet,scale:2});
+  shot.render(0);
+  const card=surface(960,1040),ctx=card.getContext("2d");
+  ctx.fillStyle="#121930";ctx.fillRect(0,0,960,1040);
+  ctx.drawImage(shot.target,0,0);
+  ctx.fillStyle="#ffda99";ctx.font="24px Georgia";ctx.fillText("✦    S N O W   C A B I N",54,793);
+  ctx.fillStyle="#fff2da";ctx.font="bold 54px serif";ctx.fillText("雪夜小屋",50,868);
+  ctx.font="30px serif";ctx.fillText("这个冬天，愿你有一个暖烘烘的家。",52,930);
+  ctx.fillStyle="#b6bfd8";ctx.font="24px sans-serif";ctx.fillText("凛 · Rinn    /    长按识别二维码，来小屋做客",52,993);
+  const n=qr.getModuleCount(),unit=Math.floor(280/(n+8)),side=unit*(n+8);
+  const x=782-Math.floor(side/2),y=880-Math.floor(side/2);
+  ctx.fillStyle="#fff";ctx.fillRect(x,y,side,side);
+  ctx.fillStyle="#101528";
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)
+    if(qr.isDark(j,i))ctx.fillRect(x+(i+4)*unit,y+(j+4)*unit,unit,unit);
+  img.src=card.toDataURL("image/png");
+  $("posterDownload").href=img.src;
+  $("posterDownload").hidden=inWeChat;
+  panel.scrollIntoView({block:"nearest"});
 };

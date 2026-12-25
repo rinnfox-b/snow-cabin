@@ -13,3 +13,5 @@ A winter pixel cottage for two characters and up to three pets. Open index.html 
 允许非商业定制，公开分享时请保留署名。详见 LICENSE。
 
 Source available for non-commercial customization with attribution. See LICENSE.
+
+第三方组件 qrcode.js 由 Kazuhiko Arase 编写，按文件内 MIT 许可使用。
